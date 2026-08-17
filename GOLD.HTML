@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GOLDHUB - ศูนย์รวมข้อมูล ข่าวสาร และราคาทองคำวันนี้</title>
+  <!-- Google Fonts & FontAwesome Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Kanit', sans-serif;
+    }
+    body {
+      background-color: #0f1115;
+      color: #e0e0e0;
+      line-height: 1.6;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* --- Navigation Bar --- */
+    nav {
+      background: #161920;
+      border-bottom: 1px solid #2a2e39;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #ffd700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .nav-links {
+      display: flex;
+      gap: 0.8rem;
+      list-style: none;
+    }
+    .nav-btn {
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      color: #a0a5b1;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: #2a2e39;
+      color: #ffd700;
+    }
+
+    /* --- Live Ticker Bar --- */
+    .ticker-bar {
+      background: #1a1e26;
+      border-bottom: 1px solid #2a2e39;
+      padding: 0.6rem 2rem;
+      display: flex;
+      gap: 2rem;
+      overflow-x: auto;
+      font-size: 0.85rem;
+    }
+    .ticker-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+    }
+    .text-green { color: #00c853; }
+    .text-red { color: #ff3d00; }
+    .text-gold { color: #ffd700; }
+
+    /* --- Page Routing System --- */
+    .container {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      min-height: 75vh;
+    }
+    .page-section {
+      display: none;
+    }
+    .page-section.active {
+      display: block;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      border-bottom: 2px solid #2a2e39;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-title {
+      font-size: 1.5rem;
+      color: #fff;
+      border-left: 4px solid #ffd700;
+      padding-left: 0.75rem;
+    }
+
+    /* --- Layout Components --- */
+    .card {
+      background: #161920;
+      border: 1px solid #2a2e39;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .main-grid { grid-template-columns: 1fr; }
+      nav { flex-direction: column; gap: 1rem; }
+    }
+
+    /* --- News Carousel (3 Auto Slides) --- */
+    .carousel-container {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      margin-bottom: 2rem;
+    }
+    .carousel-track {
+      display: flex;
+      transition: transform 0.6s ease-in-out;
+    }
+    .slide {
+      min-width: 100%;
+      height: 380px;
+      position: relative;
+    }
+    .slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .slide-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(15, 17, 21, 0.95));
+      padding: 2rem;
+    }
+    .slide-badge {
+      background: #ffd700;
+      color: #000;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 0.5rem;
+    }
+    .slide-title {
+      font-size: 1.5rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+    }
+    .slide-desc {
+      color: #b0b3b8;
+      font-size: 0.9rem;
+    }
+    .carousel-nav {
+      position: absolute;
+      bottom: 15px;
+      right: 20px;
+      display: flex;
+      gap: 8px;
+    }
+    .indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.4);
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .indicator.active {
+      background: #ffd700;
+      width: 28px;
+      border-radius: 6px;
+    }
+
+    /* --- Price Display Cards --- */
+    .price-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .price-box {
+      background: #1f232d;
+      padding: 1.2rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .price-box h4 { color: #888; font-size: 0.85rem; font-weight: 400; }
+    .price-box .val { font-size: 1.6rem; font-weight: 700; margin: 0.3rem 0; }
+
+    /* --- Tables --- */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .data-table th, .data-table td {
+      padding: 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid #2a2e39;
+    }
+    .data-table th { color: #888; background: #1f232d; font-weight: 500; }
+
+    /* --- Forms & Inputs --- */
+    .calc-group { margin-bottom: 1.2rem; }
+    .calc-group label { display: block; font-size: 0.85rem; margin-bottom: 0.4rem; color: #aaa; }
+    .calc-group input, .calc-group select {
+      width: 100%;
+      padding: 0.75rem;
+      background: #1f232d;
+      border: 1px solid #2a2e39;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    /* --- Chart Controls --- */
+    .chart-btn-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .chart-btn {
+      background: #1f232d;
+      border: 1px solid #2a2e39;
+      color: #aaa;
+      padding: 0.3rem 0.8rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .chart-btn.active {
+      background: #ffd700;
+      color: #000;
+      font-weight: 600;
+      border-color: #ffd700;
+    }
+
+    /* --- Footer --- */
+    footer {
+      background: #090a0c;
+      border-top: 1px solid #2a2e39;
+      padding: 3rem 2rem 1rem;
+      margin-top: 4rem;
+    }
+    .footer-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1.5fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+    @media (max-width: 768px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .footer-grid { grid-template-columns: 1fr; } }
+    .footer-col h4 { color: #fff; margin-bottom: 1rem; font-size: 1.1rem; }
+    .footer-col p { color: #7a7e85; font-size: 0.85rem; margin-bottom: 1rem; }
+    .footer-col ul { list-style: none; }
+    .footer-col ul li { margin-bottom: 0.5rem; }
+    .footer-col ul li a { color: #a0a5b1; font-size: 0.85rem; }
+    .footer-col ul li a:hover { color: #ffd700; }
+    .newsletter-input { display: flex; gap: 0.5rem; }
+    .newsletter-input input {
+      padding: 0.5rem;
+      background: #161920;
+      border: 1px solid #2a2e39;
+      color: #fff;
+      border-radius: 4px;
+      width: 100%;
+    }
+    .newsletter-input button {
+      background: #ffd700;
+      border: none;
+      padding: 0.5rem 1rem;
+      color: #000;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .footer-bottom {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-top: 1.5rem;
+      border-top: 1px solid #1f232d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: #666;
+    }
+    .social-icons { display: flex; gap: 1rem; font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <nav>
+    <div class="logo" onclick="switchTab('prices')"><i class="fa-solid fa-coins"></i> GOLDHUB</div>
+    <ul class="nav-links">
+      <li class="nav-btn active" id="btn-prices" onclick="switchTab('prices')"><i class="fa-solid fa-tags"></i> ราคาทองวันนี้</li>
+      <li class="nav-btn" id="btn-chart" onclick="switchTab('chart')"><i class="fa-solid fa-chart-line"></i> กราฟราคา</li>
+      <li class="nav-btn" id="btn-news" onclick="switchTab('news')"><i class="fa-solid fa-newspaper"></i> ข่าวสารทองคำ</li>
+      <li class="nav-btn" id="btn-calc" onclick="switchTab('calc')"><i class="fa-solid fa-calculator"></i> คำนวณราคา</li>
+    </ul>
+  </nav>
+
+  <!-- Live Ticker Bar -->
+  <div class="ticker-bar">
+    <div class="ticker-item">
+      <span>ทองแท่ง 96.5% (รับซื้อ):</span> <span class="text-gold">68,500 บาท</span>
+    </div>
+    <div class="ticker-item">
+      <span>ทองแท่ง 96.5% (ขายออก):</span> <span class="text-gold">68,700 บาท</span> <span class="text-green"><i class="fa-solid fa-caret-up"></i> +150</span>
+    </div>
+    <div class="ticker-item">
+      <span>ทองรูปพรรณ (รับซื้อ):</span> <span>67,128.40 บาท</span>
+    </div>
+    <div class="ticker-item">
+      <span>ทองรูปพรรณ (ขายออก):</span> <span>69,500.00 บาท</span>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- ================= PAGE 1: ราคาทองวันนี้ (หน้าแรก) ================= -->
+    <section id="page-prices" class="page-section active">
+      
+      <!-- Carousel 3 Auto Slides ในหน้าแรก -->
+      <div class="carousel-container">
+        <div class="carousel-track" id="carouselTrack1">
+          <div class="slide">
+            <img src="https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=1200&q=80" alt="Gold News 1">
+            <div class="slide-overlay">
+              <span class="slide-badge">วิเคราะห์ตลาด</span>
+              <h3 class="slide-title">ราคาทองคำแท่งไทยทะลุ 68,000 บาท ขานรับตลาดโลก</h3>
+              <p class="slide-desc">นักวิเคราะห์คาดการณ์ทิศทางราคาทองคำสัปดาห์นี้ มีโอกาสปรับตัวขึ้นต่อ หลังสัญญาณเศรษฐกิจหนุนทรัพย์สินปลอดภัย...</p>
+            </div>
+          </div>
+          <div class="slide">
+            <img src="https://images.unsplash.com/photo-1589758438368-0ad531db3366?auto=format&fit=crop&w=1200&q=80" alt="Gold News 2">
+            <div class="slide-overlay">
+              <span class="slide-badge">ธนาคารกลาง</span>
+              <h3 class="slide-title">ธนาคารกลางทั่วโลกเพิ่มการถือครองทองคำสำรองต่อเนื่อง</h3>
+              <p class="slide-desc">รายงานล่าสุดชี้ ธนาคารกลางในเอเชียเข้าซื้อทองคำเพิ่มขึ้น 15% ในไตรมาสที่ผ่านมา เพื่อลดความเสี่ยงจากดอลลาร์</p>
+            </div>
+          </div>
+          <div class="slide">
+            <img src="https://images.unsplash.com/photo-1618042164219-62c820f10723?auto=format&fit=crop&w=1200&q=80" alt="Gold News 3">
+            <div class="slide-overlay">
+              <span class="slide-badge">คำแนะนำการลงทุน</span>
+              <h3 class="slide-title">กลยุทธ์การลงทุนทองคำแท่งช่วงครึ่งปีหลัง 2569</h3>
+              <p class="slide-desc">แนะนำแบ่งสัดส่วนเข้าซื้อเมื่อราคาย่อตัว พร้อมเปิดกรอบแนวรับ-แนวต้านที่สำคัญสำหรับนักลงทุน</p>
+            </div>
+          </div>
+        </div>
+        <div class="carousel-nav">
+          <div class="indicator active" onclick="goToSlide(0)"></div>
+          <div class="indicator" onclick="goToSlide(1)"></div>
+          <div class="indicator" onclick="goToSlide(2)"></div>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <!-- ฝั่งซ้าย: ราคาสมาคม + ตารางประวัติ -->
+        <div>
+          <div class="card">
+            <h3 style="margin-bottom: 1rem; color: #ffd700;"><i class="fa-solid fa-scale-balanced"></i> ราคาทองตามประกาศสมาคมค้าทองคำ (96.5%)</h3>
+            <div class="price-cards">
+              <div class="price-box">
+                <h4>ทองแท่ง 96.5% รับซื้อ</h4>
+                <div class="val text-gold">68,500.00</div>
+                <small>บาท / บาททองคำ</small>
+              </div>
+              <div class="price-box">
+                <h4>ทองแท่ง 96.5% ขายออก</h4>
+                <div class="val text-gold">68,700.00</div>
+                <small>บาท / บาททองคำ</small>
+              </div>
+              <div class="price-box">
+                <h4>ทองรูปพรรณ รับซื้อ</h4>
+                <div class="val">67,128.40</div>
+                <small>บาท / บาททองคำ</small>
+              </div>
+              <div class="price-box">
+                <h4>ทองรูปพรรณ ขายออก</h4>
+                <div class="val">69,500.00</div>
+                <small>บาท / บาททองคำ</small>
+              </div>
+            </div>
+            <p style="font-size: 0.75rem; color: #666; text-align: center; margin-top: 1rem;">อัปเดตล่าสุด: 17 ส.ค. 2569 เวลา 15:30 น.</p>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom: 1rem; color: #fff;">ประวัติการปรับเปลี่ยนราคาระหว่างวัน</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>เวลา</th>
+                  <th>ครั้งที่</th>
+                  <th>ทองแท่ง รับซื้อ</th>
+                  <th>ทองแท่ง ขายออก</th>
+                  <th>เปลี่ยนแปลง</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>15:30 น.</td>
+                  <td>3</td>
+                  <td>68,500</td>
+                  <td>68,700</td>
+                  <td class="text-green">+50</td>
+                </tr>
+                <tr>
+                  <td>11:15 น.</td>
+                  <td>2</td>
+                  <td>68,450</td>
+                  <td>68,650</td>
+                  <td class="text-red">-50</td>
+                </tr>
+                <tr>
+                  <td>09:05 น.</td>
+                  <td>1</td>
+                  <td>68,500</td>
+                  <td>68,700</td>
+                  <td class="text-green">+150</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ฝั่งขวา: คำนวณราคาย่อย + Market Sentiment -->
+        <div>
+          <div class="card">
+            <h3 style="margin-bottom: 1rem; color: #fff;"><i class="fa-solid fa-calculator"></i> คำนวณราคาเบื้องต้น</h3>
+            <div class="calc-group">
+              <label>ประเภททองคำ</label>
+              <select id="quickGoldType" onchange="quickCalc()">
+                <option value="68700">ทองคำแท่ง 96.5% (ขายออก)</option>
+                <option value="68500">ทองคำแท่ง 96.5% (รับซื้อ)</option>
+                <option value="69500">ทองรูปพรรณ 96.5% (ขายออก)</option>
+              </select>
+            </div>
+            <div class="calc-group">
+              <label>น้ำหนักทอง (บาท)</label>
+              <input type="number" id="quickWeight" value="1" min="0.1" step="0.1" oninput="quickCalc()">
+            </div>
+            <div style="background: #1f232d; padding: 1rem; border-radius: 6px; text-align: center;">
+              <span style="font-size: 0.85rem; color: #aaa;">ราคารวมประมาณการ</span>
+              <div id="quickTotal" style="font-size: 1.6rem; font-weight: 700; color: #ffd700;">68,700 บาท</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom: 0.5rem; color: #fff;">แนวโน้มตลาด (Market Sentiment)</h3>
+            <p style="font-size: 0.85rem; color: #aaa; margin-bottom: 1rem;">สถิติมุมมองนักลงทุนประจำสัปดาห์</p>
+            <div style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 0.5rem;">
+              <div style="width: 65%; background: #00c853;" title="Bullish 65%"></div>
+              <div style="width: 20%; background: #757575;" title="Sideway 20%"></div>
+              <div style="width: 15%; background: #ff3d00;" title="Bearish 15%"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #aaa;">
+              <span class="text-green">มองขึ้น 65%</span>
+              <span>ไซด์เวย์ 20%</span>
+              <span class="text-red">มองลง 15%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 2: กราฟราคา (ปรับเปลี่ยนเป็นราคาทองคำแท่ง THB) ================= -->
+    <section id="page-chart" class="page-section">
+      <div class="section-header">
+        <h2 class="section-title">กราฟราคาทองคำแท่ง 96.5% ย้อนหลัง (บาทไทย : THB)</h2>
+        <div class="chart-btn-group">
+          <button class="chart-btn active" onclick="changeChartPeriod('30d', this)">30 วัน</button>
+          <button class="chart-btn" onclick="changeChartPeriod('15d', this)">15 วัน</button>
+          <button class="chart-btn" onclick="changeChartPeriod('7d', this)">7 วัน</button>
+        </div>
+      </div>
+
+      <!-- กราฟราคาทองคำไทย Chart.js Area Chart -->
+      <div class="card" style="height: 480px; padding: 1.5rem; position: relative;">
+        <canvas id="thaiGoldChart"></canvas>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h4>แนวรับสำคัญ (Support)</h4>
+          <h2 class="text-green" style="margin: 0.5rem 0;">67,500 บาท</h2>
+          <p style="font-size: 0.85rem; color: #aaa;">จุดสะสมสำคัญเมื่อราคาย่อตัวลงมาทดสอบระดับฐานเดิม</p>
+        </div>
+        <div class="card">
+          <h4>แนวต้านสำคัญ (Resistance)</h4>
+          <h2 class="text-red" style="margin: 0.5rem 0;">69,000 บาท</h2>
+          <p style="font-size: 0.85rem; color: #aaa;">กรอบทำกำไรระยะสั้นยอดนิยมของนักลงทุนในไทย</p>
+        </div>
+        <div class="card">
+          <h4>ราคาสูงสุดรอบ 30 วัน</h4>
+          <h2 class="text-gold" style="margin: 0.5rem 0;">68,750 บาท</h2>
+          <p style="font-size: 0.85rem; color: #aaa;">บันทึกระดับราคาสูงสุดทองคำแท่งขายออกประจำเดือน</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 3: ข่าวสารทองคำ ================= -->
+    <section id="page-news" class="page-section">
+      <div class="section-header">
+        <h2 class="section-title">ศูนย์รวมข่าวสาร และบทวิเคราะห์ราคาทองคำ</h2>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span style="font-size: 0.75rem; color: #ffd700;">วิเคราะห์นโยบาย</span>
+          <h4 style="margin: 0.5rem 0;">ราคาทองแท่งไทยแตะ 68,700 บาท ขานรับตลาดโลก</h4>
+          <p style="font-size: 0.85rem; color: #aaa;">สมาคมค้าทองคำปรับราคาขึ้นแรงหลังปัจจัยต่างประเทศหนุน ส่งผลให้ราคาขายออกแตะ 68,700 บาท...</p>
+        </div>
+        <div class="card">
+          <span style="font-size: 0.75rem; color: #ffd700;">ธนาคารกลาง</span>
+          <h4 style="margin: 0.5rem 0;">ธนาคารกลางทั่วโลกเพิ่มปริมาณทองคำสำรองต่อเนื่อง</h4>
+          <p style="font-size: 0.85rem; color: #aaa;">รายงานจากสภาทองคำโลก (WGC) ระบุว่าธนาคารกลางยังเดินหน้าเข้าซื้อทองคำแท่งอย่างต่อเนื่องในไตรมาสล่าสุด...</p>
+        </div>
+        <div class="card">
+          <span style="font-size: 0.75rem; color: #ffd700;">กลยุทธ์การลงทุน</span>
+          <h4 style="margin: 0.5rem 0;">เปิดกลยุทธ์การลงทุนทองคำแท่งช่วงครึ่งปีหลัง 2569</h4>
+          <p style="font-size: 0.85rem; color: #aaa;">แนะนำแบ่งสัดส่วนเข้าซื้อเมื่อราคาย่อตัว พร้อมเปิดกรอบแนวรับ-แนวต้านที่สำคัญสำหรับนักลงทุนระยะสั้นและระยะยาว...</p>
+        </div>
+        <div class="card">
+          <span style="font-size: 0.75rem; color: #ffd700;">บทวิเคราะห์เทคนิค</span>
+          <h4 style="margin: 0.5rem 0;">ลุ้นทดสอบ 69,000 บาท สัปดาห์นี้ หากหลุด 67,500 บาท ให้ชะลอซื้อ</h4>
+          <p style="font-size: 0.85rem; color: #aaa;">แนวโน้มระยะสั้นยังมีโอกาสพักตัวจากแรงขายทำกำไรบริเวณแนวต้านใหญ่...</p>
+        </div>
+        <div class="card">
+          <span style="font-size: 0.75rem; color: #ffd700;">ข่าวเศรษฐกิจโลก</span>
+          <h4 style="margin: 0.5rem 0;">ค่าเงินบาทผันผวน ส่งผลสเปรดราคาทองไทยขยับตัว</h4>
+          <p style="font-size: 0.85rem; color: #aaa;">ความผันผวนของค่าเงินบาทต่อดอลลาร์ส่งผลให้ราคาทองคำในประเทศมีการปรับเปลี่ยนสม่ำเสมอระหว่างวัน...</p>
+        </div>
+        <div class="card">
+          <span style="font-size: 0.75rem; color: #ffd700;">ความรู้มือใหม่</span>
+          <h4 style="margin: 0.5rem 0;">ทองคำ 96.5% VS 99.99% เลือกซื้อแบบไหนดีกว่ากัน?</h4>
+          <p style="font-size: 0.85rem; color: #aaa;">เปรียบเทียบความแตกต่างเรื่องความบริสุทธิ์ สภาพคล่องการขายคืน และวัตถุประสงค์ในการถือครอง...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 4: คำนวณราคา ================= -->
+    <section id="page-calc" class="page-section">
+      <div class="section-header">
+        <h2 class="section-title">เครื่องคำนวณและประเมินราคาทองคำแบบละเอียด</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom: 1.5rem; color: #ffd700;"><i class="fa-solid fa-calculator"></i> คำนวณราคาทองคำ</h3>
+          
+          <div class="calc-group">
+            <label>เลือกประเภททองคำ</label>
+            <select id="fullGoldType" onchange="fullCalc()">
+              <option value="68700">ทองคำแท่ง 96.5% (ขายออก - 68,700 บ.)</option>
+              <option value="68500">ทองคำแท่ง 96.5% (รับซื้อ - 68,500 บ.)</option>
+              <option value="69500">ทองรูปพรรณ 96.5% (ขายออก - 69,500 บ.)</option>
+            </select>
+          </div>
+
+          <div class="calc-group">
+            <label>กรอกน้ำหนัก (บาททองคำ)</label>
+            <input type="number" id="fullWeight" value="1" min="0.01" step="0.1" oninput="fullCalc()">
+          </div>
+
+          <div class="calc-group">
+            <label>ระบุค่ากำไล / ค่าบล็อกเพิ่มเติม (ถ้ามี)</label>
+            <input type="number" id="fullFee" value="500" min="0" oninput="fullCalc()">
+          </div>
+
+          <div style="background: #1f232d; padding: 1.5rem; border-radius: 8px; text-align: center; margin-top: 1.5rem;">
+            <p style="color: #aaa; font-size: 0.9rem;">ราคาสรุปประมาณการสุทธิ</p>
+            <h1 id="fullCalcResult" style="color: #ffd700; font-size: 2.2rem; margin: 0.5rem 0;">69,200 บาท</h1>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom: 1rem; color: #fff;">ตารางอ้างอิงน้ำหนักทองคำมาตรฐานไทย</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>หน่วยน้ำหนักทอง</th>
+                <th>เทียบเท่ากรัม (Grams)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>ทองคำ 1 บาท</td>
+                <td>15.24 กรัม (แท่ง) / 15.16 กรัม (รูปพรรณ)</td>
+              </tr>
+              <tr>
+                <td>ทองคำ 2 สลึง (50 สตางค์)</td>
+                <td>7.62 กรัม</td>
+              </tr>
+              <tr>
+                <td>ทองคำ 1 สลึง (25 สตางค์)</td>
+                <td>3.81 กรัม</td>
+              </tr>
+              <tr>
+                <td>ทองคำ 1 ครึ่งสลึง</td>
+                <td>1.905 กรัม</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Footer แบบครบวงจร -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-col">
+        <div class="logo" style="margin-bottom: 1rem;" onclick="switchTab('prices')"><i class="fa-solid fa-coins"></i> GOLDHUB</div>
+        <p>GOLDHUB เว็บไซต์ให้บริการข้อมูลราคาทองคำวันนี้ กราฟวิเคราะห์แนวโน้มราคาทองคำสมาคม และราคาทองคำแท่งในไทยแบบเรียลไทม์ พร้อมบทวิเคราะห์จากผู้เชี่ยวชาญ</p>
+        <p>© 2026 GOLDHUB Inc. All rights reserved.</p>
+      </div>
+
+      <div class="footer-col">
+        <h4>เมนูด่วน</h4>
+        <ul>
+          <li><a href="javascript:void(0)" onclick="switchTab('prices')">ราคาทองคำสมาคม</a></li>
+          <li><a href="javascript:void(0)" onclick="switchTab('chart')">กราฟราคาทองแท่ง THB</a></li>
+          <li><a href="javascript:void(0)" onclick="switchTab('news')">บทวิเคราะห์ประจำวัน</a></li>
+          <li><a href="javascript:void(0)" onclick="switchTab('calc')">เครื่องคำนวณราคาทอง</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>คลังความรู้</h4>
+        <ul>
+          <li><a href="#">วิธีลงทุนทองคำสำหรับมือใหม่</a></li>
+          <li><a href="#">ทอง 96.5% กับ 99.99% ต่างกันอย่างไร</a></li>
+          <li><a href="#">ปัจจัยที่มีผลต่อราคาทองคำ</a></li>
+          <li><a href="#">ทำความรู้จักสมาคมค้าทองคำไทย</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>รับบทวิเคราะห์รายวัน</h4>
+        <p>สมัครสมาชิกเพื่อรับข่าวสารและสัญญาณซื้อขายทองคำส่งตรงถึงอีเมลของคุณทุกเช้า</p>
+        <div class="newsletter-input">
+          <input type="email" placeholder="ระบุอีเมลของคุณ...">
+          <button>ติดตาม</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div>
+        <span>นโยบายความเป็นส่วนตัว</span> | <span>ข้อกำหนดการใช้งาน</span> | <span>คำเตือนความเสี่ยงการลงทุน</span>
+      </div>
+      <div class="social-icons">
+        <a href="#"><i class="fa-brands fa-facebook"></i></a>
+        <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+        <a href="#"><i class="fa-brands fa-line"></i></a>
+        <a href="#"><i class="fa-brands fa-youtube"></i></a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // --- 1. Navigation Tab Switcher ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+      const selectedPage = document.getElementById('page-' + tabId);
+      if(selectedPage) selectedPage.classList.add('active');
+
+      const selectedBtn = document.getElementById('btn-' + tabId);
+      if(selectedBtn) selectedBtn.classList.add('active');
+
+      if(tabId === 'chart') {
+        initThaiGoldChart();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- 2. Thai Gold Price Chart (Chart.js Area Chart) ---
+    let thaiChart = null;
+
+    const chartData30D = {
+      labels: ['19/07','21/07','23/07','25/07','27/07','29/07','31/07','02/08','04/08','06/08','08/08','10/08','12/08','14/08','16/08','17/08'],
+      data: [64000, 64200, 65700, 64600, 64700, 64900, 63800, 64600, 64000, 64100, 63900, 65200, 66800, 68000, 68750, 68700]
+    };
+
+    function initThaiGoldChart() {
+      if (thaiChart) return; // สร้างกราฟครั้งเดียว
+
+      const ctx = document.getElementById('thaiGoldChart').getContext('2d');
+      
+      // สร้าง Gradient สีทองใต้เส้นกราฟ
+      const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+      gradient.addColorStop(0, 'rgba(212, 175, 55, 0.45)');
+      gradient.addColorStop(1, 'rgba(212, 175, 55, 0.0)');
+
+      thaiChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: chartData30D.labels,
+          datasets: [{
+            label: 'ราคาทองคำแท่ง 96.5% (ขายออก)',
+            data: chartData30D.data,
+            borderColor: '#ffd700',
+            borderWidth: 2,
+            backgroundColor: gradient,
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: '#ffd700',
+            pointBorderColor: '#161920',
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#e0e0e0', font: { family: 'Kanit' } }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return ' ราคา: ' + context.raw.toLocaleString('th-TH') + ' บาท';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#2a2e39' },
+              ticks: { color: '#aaa', font: { family: 'Kanit' } }
+            },
+            y: {
+              min: 63000,
+              max: 70000,
+              grid: { color: '#2a2e39' },
+              ticks: {
+                color: '#aaa',
+                font: { family: 'Kanit' },
+                callback: function(value) {
+                  return value.toLocaleString('th-TH') + ' ฿';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function changeChartPeriod(period, btnElement) {
+      document.querySelectorAll('.chart-btn').forEach(btn => btn.classList.remove('active'));
+      btnElement.classList.add('active');
+
+      if (!thaiChart) return;
+
+      if (period === '7d') {
+        thaiChart.data.labels = ['11/08', '12/08', '13/08', '14/08', '15/08', '16/08', '17/08'];
+        thaiChart.data.datasets[0].data = [66000, 66800, 67500, 68000, 68400, 68750, 68700];
+      } else if (period === '15d') {
+        thaiChart.data.labels = ['03/08', '05/08', '07/08', '09/08', '11/08', '13/08', '15/08', '17/08'];
+        thaiChart.data.datasets[0].data = [64100, 63900, 64500, 65200, 66000, 67500, 68750, 68700];
+      } else {
+        thaiChart.data.labels = chartData30D.labels;
+        thaiChart.data.datasets[0].data = chartData30D.data;
+      }
+      thaiChart.update();
+    }
+
+    // --- 3. Carousel Logic (3 Auto Slides) ---
+    let currentSlide = 0;
+    const track = document.getElementById('carouselTrack1');
+    const indicators = document.querySelectorAll('.indicator');
+    const totalSlides = 3;
+
+    function updateCarousel() {
+      if (track) {
+        track.style.transform = `translateX(-${currentSlide * 100}%)`;
+        indicators.forEach((ind, i) => {
+          ind.classList.toggle('active', i === currentSlide);
+        });
+      }
+    }
+
+    function goToSlide(index) {
+      currentSlide = index;
+      updateCarousel();
+    }
+
+    setInterval(() => {
+      currentSlide = (currentSlide + 1) % totalSlides;
+      updateCarousel();
+    }, 4000);
+
+    // --- 4. Calculator Logic ---
+    function quickCalc() {
+      const price = parseFloat(document.getElementById('quickGoldType').value) || 0;
+      const weight = parseFloat(document.getElementById('quickWeight').value) || 0;
+      const total = price * weight;
+      document.getElementById('quickTotal').innerText = total.toLocaleString('th-TH') + ' บาท';
+    }
+
+    function fullCalc() {
+      const price = parseFloat(document.getElementById('fullGoldType').value) || 0;
+      const weight = parseFloat(document.getElementById('fullWeight').value) || 0;
+      const fee = parseFloat(document.getElementById('fullFee').value) || 0;
+      const total = (price * weight) + fee;
+      document.getElementById('fullCalcResult').innerText = total.toLocaleString('th-TH') + ' บาท';
+    }
+  </script>
+</body>
+</html>
